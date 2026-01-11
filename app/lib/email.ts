@@ -1,6 +1,14 @@
 interface SendConfirmationEmailParams {
   to: string;
   name: string;
+  companyName: string;
+  linkedinUrl: string;
+  document: {
+    name: string;
+    size: number;
+    type: string;
+    lastModified: number;
+  };
   confirmationLink: string;
 }
 
@@ -14,9 +22,20 @@ interface EmailResult {
  * Sends a confirmation email with the magic link.
  * Uses Resend if configured, otherwise logs to console and returns a dev link.
  */
+function formatFileSize(bytes: number): string {
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+}
+
 export async function sendConfirmationEmail({
   to,
   name,
+  companyName,
+  linkedinUrl,
+  document,
   confirmationLink,
 }: SendConfirmationEmailParams): Promise<EmailResult> {
   const resendApiKey = process.env.RESEND_API_KEY;
@@ -29,6 +48,9 @@ export async function sendConfirmationEmail({
     console.log("========================================");
     console.log(`To: ${to}`);
     console.log(`Name: ${name}`);
+    console.log(`Company: ${companyName}`);
+    console.log(`LinkedIn: ${linkedinUrl}`);
+    console.log(`Document: ${document.name} (${formatFileSize(document.size)})`);
     console.log(`\n🔗 Magic Link:\n${confirmationLink}`);
     console.log("========================================\n");
 
@@ -72,9 +94,38 @@ export async function sendConfirmationEmail({
                   Hi ${name},
                 </p>
                 
-                <p style="color: #475569; font-size: 16px; line-height: 1.6; margin-bottom: 32px;">
+                <p style="color: #475569; font-size: 16px; line-height: 1.6; margin-bottom: 24px;">
                   Thank you for your submission. Please click the button below to confirm your email address. This link will expire in 15 minutes.
                 </p>
+
+                <div style="background-color: #f8fafc; border-radius: 12px; padding: 24px; margin-bottom: 32px; border: 1px solid #e2e8f0;">
+                  <h2 style="color: #0f172a; font-size: 18px; font-weight: 600; margin: 0 0 16px 0;">Your Submission Details</h2>
+                  
+                  <div style="margin-bottom: 12px;">
+                    <span style="color: #64748b; font-size: 14px; font-weight: 500;">Name:</span>
+                    <span style="color: #0f172a; font-size: 14px; margin-left: 8px;">${name}</span>
+                  </div>
+                  
+                  <div style="margin-bottom: 12px;">
+                    <span style="color: #64748b; font-size: 14px; font-weight: 500;">Company:</span>
+                    <span style="color: #0f172a; font-size: 14px; margin-left: 8px;">${companyName}</span>
+                  </div>
+                  
+                  <div style="margin-bottom: 12px;">
+                    <span style="color: #64748b; font-size: 14px; font-weight: 500;">Email:</span>
+                    <span style="color: #0f172a; font-size: 14px; margin-left: 8px;">${to}</span>
+                  </div>
+                  
+                  <div style="margin-bottom: 12px;">
+                    <span style="color: #64748b; font-size: 14px; font-weight: 500;">LinkedIn:</span>
+                    <a href="${linkedinUrl}" style="color: #6366f1; font-size: 14px; margin-left: 8px; text-decoration: none;">${linkedinUrl}</a>
+                  </div>
+                  
+                  <div>
+                    <span style="color: #64748b; font-size: 14px; font-weight: 500;">Document:</span>
+                    <span style="color: #0f172a; font-size: 14px; margin-left: 8px;">${document.name} (${formatFileSize(document.size)})</span>
+                  </div>
+                </div>
                 
                 <div style="text-align: center; margin-bottom: 32px;">
                   <a href="${confirmationLink}" style="display: inline-block; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; text-decoration: none; padding: 14px 32px; border-radius: 12px; font-weight: 600; font-size: 16px;">
@@ -114,6 +165,9 @@ export async function sendConfirmationEmail({
         console.log("========================================");
         console.log(`To: ${to}`);
         console.log(`Name: ${name}`);
+        console.log(`Company: ${companyName}`);
+        console.log(`LinkedIn: ${linkedinUrl}`);
+        console.log(`Document: ${document.name} (${formatFileSize(document.size)})`);
         console.log(`\n🔗 Magic Link:\n${confirmationLink}`);
         console.log("\n💡 To send real emails, verify a domain at resend.com/domains");
         console.log("========================================\n");

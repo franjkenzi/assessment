@@ -6,41 +6,45 @@ import {
   LeadSubmissionRequest,
   LeadSubmissionResponse,
 } from "@/app/lib/types";
+import { leadSubmissionRequestSchema } from "@/app/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
-    const body: LeadSubmissionRequest = await request.json();
+    const body: unknown = await request.json();
 
-    // Validate required fields
-    if (
-      !body.name ||
-      !body.email ||
-      !body.companyName ||
-      !body.linkedinUrl ||
-      !body.document
-    ) {
+    // Validate request body with Zod schema
+    const validationResult = leadSubmissionRequestSchema.safeParse(body);
+
+    if (!validationResult.success) {
+      const firstError = validationResult.error.errors[0];
       return NextResponse.json<LeadSubmissionResponse>(
-        { success: false, message: "Missing required fields" },
+        {
+          success: false,
+          message: firstError?.message || "Validation failed",
+        },
         { status: 400 }
       );
     }
+
+    const validatedBody = validationResult.data;
 
     const supabase = createSupabaseServerClient();
 
     // Upsert lead (email is unique identifier)
     // This handles both new leads and updates to existing ones
+    // Note: validatedBody.email is already lowercased and trimmed by Zod transform
     const { data: lead, error: leadError } = await supabase
       .from("leads")
       .upsert(
         {
-          email: body.email.toLowerCase().trim(),
-          name: body.name.trim(),
-          company_name: body.companyName.trim(),
-          linkedin_url: body.linkedinUrl.trim(),
-          document_name: body.document.name,
-          document_size: body.document.size,
-          document_type: body.document.type,
-          document_last_modified: body.document.lastModified,
+          email: validatedBody.email,
+          name: validatedBody.name,
+          company_name: validatedBody.companyName,
+          linkedin_url: validatedBody.linkedinUrl,
+          document_name: validatedBody.document.name,
+          document_size: validatedBody.document.size,
+          document_type: validatedBody.document.type,
+          document_last_modified: validatedBody.document.lastModified,
           status: "PENDING",
           confirmed_at: null,
           updated_at: new Date().toISOString(),
@@ -98,8 +102,11 @@ export async function POST(request: NextRequest) {
 
     // Send confirmation email
     const emailResult = await sendConfirmationEmail({
-      to: body.email,
-      name: body.name,
+      to: validatedBody.email,
+      name: validatedBody.name,
+      companyName: validatedBody.companyName,
+      linkedinUrl: validatedBody.linkedinUrl,
+      document: validatedBody.document,
       confirmationLink,
     });
 

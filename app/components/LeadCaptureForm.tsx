@@ -8,6 +8,7 @@ import {
   type LeadCaptureFormData,
 } from "@/app/lib/validation";
 import { LeadSubmissionResponse } from "@/app/lib/types";
+import { EmailPreview } from "@/app/components/EmailPreview";
 
 type FormState = "form" | "pending" | "error";
 
@@ -15,6 +16,7 @@ export function LeadCaptureForm() {
   const [formState, setFormState] = useState<FormState>("form");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState<string>("");
+  const [devLink, setDevLink] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
 
   const {
@@ -76,6 +78,9 @@ export function LeadCaptureForm() {
 
       // Success - show pending confirmation state
       setSubmittedEmail(data.email);
+      if (result.devLink) {
+        setDevLink(result.devLink);
+      }
       setFormState("pending");
     } catch (error) {
       console.error("Error submitting form:", error);
@@ -90,6 +95,7 @@ export function LeadCaptureForm() {
     reset();
     setFormState("form");
     setSubmittedEmail("");
+    setDevLink("");
     setErrorMessage("");
   };
 
@@ -136,6 +142,11 @@ export function LeadCaptureForm() {
             again.
           </p>
         </div>
+
+        {/* Show EmailPreview in development mode */}
+        {devLink && (
+          <EmailPreview email={submittedEmail} devLink={devLink} />
+        )}
 
         <button
           type="button"
